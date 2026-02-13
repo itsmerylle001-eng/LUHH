@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Square Dodge Mobile</title>
+    <style>
+        /* Design ng Game */
+        body { 
+            margin: 0; 
+            background: #1a1a1a; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            color: white; 
+            font-family: 'Arial', sans-serif; 
+            overflow: hidden;
+            touch-action: manipulation; /* Pinipigilan ang zoom sa double tap */
+        }
+
+        #game-container { text-align: center; }
+
+        canvas { 
+            border: 4px solid #fff; 
+            background: #000; 
+            max-width: 90vw; 
+            max-height: 60vh;
+            border-radius: 10px;
+        }
+
+        /* Design ng Buttons para sa Phone */
+        .controls {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn {
+            width: 80px;
+            height: 80px;
+            background: #444;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            user-select: none;
+            -webkit-user-select: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 5px #222;
+        }
+
+        .btn:active {
+            background: #666;
+            box-shadow: 0 2px #222;
+            transform: translateY(4px);
+        }
+
+        h2 { margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h2 id="scoreText">Score: 0</h2>
+        <canvas id="gameCanvas" width="320" height="450"></canvas>
+
+        <div class="controls">
+            <div id="leftBtn" class="btn">LEFT</div>
+            <div id="rightBtn" class="btn">RIGHT</div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreElement = document.getElementById("scoreText");
+
+        let score = 0;
+        let gameActive = true;
+        let player = { x: 145, y: 380, size: 30, color: "#00ff00", speed: 6 };
+        let enemies = [];
+        let frames = 0;
+
+        // Keyboard Controls (PC)
+        let keys = {};
+        window.addEventListener("keydown", (e) => keys[e.code] = true);
+        window.addEventListener("keyup", (e) => keys[e.code] = false);
+
+        // Touch/Mouse Controls (Mobile/PC)
+        const leftBtn = document.getElementById("leftBtn");
+        const rightBtn = document.getElementById("rightBtn");
+
+        const startMovingLeft = (e) => { e.preventDefault(); keys["ArrowLeft"] = true; };
+        const stopMovingLeft = () => keys["ArrowLeft"] = false;
+        const startMovingRight = (e) => { e.preventDefault(); keys["ArrowRight"] = true; };
+        const stopMovingRight = () => keys["ArrowRight"] = false;
+
+        leftBtn.addEventListener("touchstart", startMovingLeft);
+        leftBtn.addEventListener("touchend", stopMovingLeft);
+        leftBtn.addEventListener("mousedown", startMovingLeft);
+        leftBtn.addEventListener("mouseup", stopMovingLeft);
+
+        rightBtn.addEventListener("touchstart", startMovingRight);
+        rightBtn.addEventListener("touchend", stopMovingRight);
+        rightBtn.addEventListener("mousedown", startMovingRight);
+        rightBtn.addEventListener("mouseup", stopMovingRight);
+
+        function spawnEnemy() {
+            if (frames % 25 === 0) {
+                let size = Math.random() * 30 + 15;
+                enemies.push({
+                    x: Math.random() * (canvas.width - size),
+                    y: -size,
+                    size: size,
+                    speed: (Math.random() * 3) + 2 + (score / 20) // Bibilis habang tumataas ang score
+                });
+            }
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            // Galaw ng Player
+            if (keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+            if (keys["ArrowRight"] && player.x < canvas.width - player.size) player.x += player.speed;
+
+            // Galaw ng Enemies
+            enemies.forEach((enemy, index) => {
+                enemy.y += enemy.speed;
+
+                // Collision Check
+                if (player.x < enemy.x + enemy.size &&
+                    player.x + player.size > enemy.x &&
+                    player.y < enemy.y + enemy.size &&
+                    player.y + player.size > enemy.y) {
+                    gameActive = false;
+                    alert("Game Over! Score: " + score);
+                    location.reload();
+                }
+
+                // Score increase pag nakalagpas ang kalaban
+                if (enemy.y > canvas.height) {
+                    enemies.splice(index, 1);
+                    score++;
+                    scoreElement.innerText = "Score: " + score;
+                }
+            });
+        }
+
+        function draw() {
+            // Clear Screen
+            ctx.fillStyle = "black";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Player
+            ctx.fillStyle = player.color;
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = player.color;
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // Draw Enemies
+            ctx.fillStyle = "#ff4444";
+            ctx.shadowColor = "#ff4444";
+            enemies.forEach(enemy => {
+                ctx.fillRect(enemy.x, enemy.y, enemy.size, enemy.size);
+            });
+            ctx.shadowBlur = 0; // Reset shadow para sa performance
+        }
+
+        function gameLoop() {
+            frames++;
+            update();
+            draw();
+            spawnEnemy();
+            if (gameActive) requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>
